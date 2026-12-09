@@ -1,10 +1,8 @@
 import json
-from pathlib import Path
-
 import torch
-from tokenizers import Tokenizer
-
+from pathlib import Path
 from transformer import GPT2
+from tokenizers import Tokenizer
 
 
 def load_epoch(

@@ -1,12 +1,12 @@
-from collections.abc import Iterable
 
 import torch
-from datasets import load_dataset
 from tokenizers import Tokenizer
-from tokenizers.decoders import ByteLevel as ByteLevelDecoder
+from datasets import load_dataset
 from tokenizers.models import BPE
-from tokenizers.pre_tokenizers import ByteLevel
+from collections.abc import Iterable
 from tokenizers.trainers import BpeTrainer
+from tokenizers.pre_tokenizers import ByteLevel
+from tokenizers.decoders import ByteLevel as ByteLevelDecoder
 from torch.utils.data import DataLoader, TensorDataset, random_split
 
 DATASET = "BabyLM-community/BabyLM-2026-Strict-Small"
