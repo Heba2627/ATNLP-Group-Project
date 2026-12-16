@@ -1,4 +1,3 @@
-
 import torch
 from tokenizers import Tokenizer
 from datasets import load_dataset
@@ -19,13 +18,25 @@ IGNORE = -100
 
 
 def load_texts(dataset_name: str = DATASET) -> list[str]:
-    """Load non-null texts from the corpus's training split."""
     dataset = load_dataset(dataset_name, split="train")
     return [text for text in dataset["text"] if text is not None]
 
 
+def split_texts(texts: list[str],
+    *,
+    val_split: float = VAL_SPLIT,
+    seed: int = SEED,
+) -> tuple[list[str], list[str]]:
+    generator = torch.Generator().manual_seed(seed)
+    perm = torch.randperm(len(texts), generator=generator).tolist()
+    val_idx = set(perm[: int(len(texts) * val_split)])
+
+    train_texts = [t for i, t in enumerate(texts) if i not in val_idx]
+    val_texts = [t for i, t in enumerate(texts) if i in val_idx]
+    return train_texts, val_texts
+
+
 def train_tokenizer(texts: Iterable[str], vocab_size: int = VOCAB_SIZE) -> Tokenizer:
-    """Train the byte-level BPE tokenizer used for pretraining."""
     tokenizer = Tokenizer(BPE(unk_token="<unk>"))
     tokenizer.pre_tokenizer = ByteLevel(add_prefix_space=False)
     tokenizer.decoder = ByteLevelDecoder()
@@ -46,8 +57,6 @@ def make_dataset(
     *,
     sequence_length: int = MAX_SEQUENCE_LENGTH,
 ) -> TensorDataset:
-    """Pack texts into fixed-length chunks with next-token targets."""
-
     eos_id = tokenizer.token_to_id("<eos>")
     pad_id = tokenizer.token_to_id("<pad>")
 
@@ -71,20 +80,12 @@ def make_dataset(
 
 
 def make_dataloaders(
-    dataset: TensorDataset,
+    train_set: TensorDataset,
+    val_set: TensorDataset,
     *,
     batch_size: int = BATCH_SIZE,
-    val_split: float = VAL_SPLIT,
     seed: int = SEED,
 ) -> tuple[DataLoader, DataLoader]:
-    """Split packed chunks reproducibly and shuffle only the training loader."""
-    n_val = int(len(dataset) * val_split)
-
-    train_set, val_set = random_split(
-        dataset,
-        [len(dataset) - n_val, n_val],
-        generator=torch.Generator().manual_seed(seed),
-    )
     train_loader = DataLoader(
         train_set,
         batch_size=batch_size,
